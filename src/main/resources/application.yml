@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: sports-event-tracker
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 2
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 20000
+        request.timeout.ms: 10000
+        linger.ms: 10
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  scheduler:
+    pool-size: 10
+    poll-interval: 10s
+  external-api:
+    # Default points at the in-process MockScoreController so the demo runs out-of-the-box.
+    url: http://localhost:${SERVER_PORT:8080}/api/mock/score?eventId={eventId}
+    connect-timeout: 2s
+    read-timeout: 3s
+  retry:
+    max-attempts: 2            # initial attempt + 1 retry; keeps worst-case
+                               # tick well under the 10s scheduler cadence
+    initial-backoff: 300ms
+    max-backoff: 1500ms
+    multiplier: 2.0
+  kafka:
+    topic: sports.events.scores
+
+logging:
+  level:
+    root: INFO
+    com.sporty.eventtracker: DEBUG
